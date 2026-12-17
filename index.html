@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Ouvrir dans Git'Deus</title>
+</head>
+<body>
+<p id="msg">Ouverture de Git’Deus… Si rien ne s’ouvre, clique sur le lien ci-dessous.</p>
+<p><a id="lien" rel="noreferrer noopener" hidden>Ouvrir dans Git’Deus</a></p>
+<script>
+  // Ce qui suit le # (hôte/chemin/sha) n'est jamais envoyé au serveur. Même forme stricte que
+  // crates/gitdeus-core/src/deep_link.rs : segments en [A-Za-z0-9._~-], ni vide, ni . ni .. ;
+  // hôte + au moins deux segments de chemin ; sha de 7 à 40 chiffres hexadécimaux ; lien complet
+  // (gitdeus:// compris) d'au plus 600 caractères ; une / finale est tolérée. Jamais d'autre cible.
+  var cible = (location.hash || '').slice(1);
+  var forme = /^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+){2,}\/[0-9a-fA-F]{7,40}\/?$/;
+  var sain = forme.test(cible) && 'gitdeus://'.length + cible.length <= 600 &&
+    cible.split('/').every(function (m) { return m !== '.' && m !== '..'; });
+  if (sain) {
+    var adresse = 'gitdeus://' + cible.replace(/\/$/, '');
+    var a = document.getElementById('lien');
+    a.href = adresse;
+    a.hidden = false;
+    location.href = adresse;
+  } else {
+    document.getElementById('msg').textContent = 'Lien Git’Deus illisible.';
+  }
+</script>
+</body>
+</html>
