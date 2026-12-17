@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nRNPVLd/17D8PyjpytYRE6WFuELfl2Ty6Jo5oa6k6j8='; base-uri 'none'; form-action 'none'">
 <title>Ouvrir dans Git'Deus</title>
 </head>
 <body>
@@ -15,19 +15,33 @@
   // crates/gitdeus-core/src/deep_link.rs : segments en [A-Za-z0-9._~-], ni vide, ni . ni .. ;
   // hôte + au moins deux segments de chemin ; sha de 7 à 40 chiffres hexadécimaux ; lien complet
   // (gitdeus:// compris) d'au plus 600 caractères ; une / finale est tolérée. Jamais d'autre cible.
-  var cible = (location.hash || '').slice(1);
-  var forme = /^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+){2,}\/[0-9a-fA-F]{7,40}\/?$/;
-  var sain = forme.test(cible) && 'gitdeus://'.length + cible.length <= 600 &&
-    cible.split('/').every(function (m) { return m !== '.' && m !== '..'; });
-  if (sain) {
-    var adresse = 'gitdeus://' + cible.replace(/\/$/, '');
+  // Relu au chargement et à chaque changement du seul fragment (nouveau lien dans le même onglet,
+  // sans rechargement). Toute modification de ce bloc change son empreinte : recopier la nouvelle
+  // dans script-src de la CSP (relais.test.ts la recalcule et la compare).
+  (function () {
+    var forme = /^[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+){2,}\/[0-9a-fA-F]{7,40}\/?$/;
+    var msg = document.getElementById('msg');
     var a = document.getElementById('lien');
-    a.href = adresse;
-    a.hidden = false;
-    location.href = adresse;
-  } else {
-    document.getElementById('msg').textContent = 'Lien Git’Deus illisible.';
-  }
+    var invite = msg.textContent;
+    function ouvrir() {
+      var cible = (location.hash || '').slice(1);
+      var sain = forme.test(cible) && 'gitdeus://'.length + cible.length <= 600 &&
+        cible.split('/').every(function (m) { return m !== '.' && m !== '..'; });
+      if (sain) {
+        var adresse = 'gitdeus://' + cible.replace(/\/$/, '');
+        a.href = adresse;
+        a.hidden = false;
+        msg.textContent = invite;
+        location.href = adresse;
+      } else {
+        a.removeAttribute('href');
+        a.hidden = true;
+        msg.textContent = 'Lien Git’Deus illisible.';
+      }
+    }
+    ouvrir();
+    window.addEventListener('hashchange', ouvrir);
+  })();
 </script>
 </body>
 </html>
